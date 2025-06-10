@@ -1,3 +1,4 @@
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub struct Vehicle {
     pub id: usize,
@@ -8,6 +9,7 @@ pub struct Vehicle {
     pub time: f32,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub enum Direction {
     North,
@@ -16,6 +18,7 @@ pub enum Direction {
     West,
 }
 
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 pub enum Route {
     Left,
