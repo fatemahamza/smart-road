@@ -110,9 +110,9 @@ impl RoadRenderer {
         let bottom_lane2_x = self.center_x + self.lane_width + self.lane_width / 2;
         let bottom_lane3_x = self.center_x + 2 * self.lane_width + self.lane_width / 2;
 
-        self.draw_arrow_right(canvas, bottom_lane1_x, bottom_arrow_y, arrow_size)?;
+        self.draw_arrow_left(canvas, bottom_lane1_x, bottom_arrow_y, arrow_size)?;
         self.draw_arrow_up(canvas, bottom_lane2_x, bottom_arrow_y, arrow_size)?;
-        self.draw_arrow_left(canvas, bottom_lane3_x, bottom_arrow_y, arrow_size)?;
+        self.draw_arrow_right(canvas, bottom_lane3_x, bottom_arrow_y, arrow_size)?;
 
         let left_arrow_x = v_road_left - 30;
         let left_lane4_y = self.center_y + self.lane_width / 2;
