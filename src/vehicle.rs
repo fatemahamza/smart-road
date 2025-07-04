@@ -36,7 +36,12 @@ pub struct Vehicle {
 impl Vehicle {
     pub fn new(direction: Direction) -> Self {
         // let mut rng = rand::thread_rng();
-        let velocity = 2.0;
+        // let velocity = 2.0;
+        let velocity = match rand::thread_rng().gen_range(0..3) {
+            0 => 1.5, // slow
+            1 => 2.0, // meduim
+            _ => 2.5, // fast
+        };
 
         let (x, y) = match direction {
             Direction::SouthToNorth => (700.0, 800.0),

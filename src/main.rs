@@ -5,6 +5,7 @@ use sdl2::pixels::Color;
 
 mod ui;
 mod vehicle;
+mod physics;
 
 use ui::map::Map;
 use vehicle::Direction;
