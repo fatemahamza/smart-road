@@ -43,30 +43,44 @@ pub fn main() -> Result<(), String> {
                     keycode: Some(Keycode::Up),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::South);
+                    map.spawn_vehicle(Direction::SouthToNorth);
                     println!("Spawned vehicle from South to North");
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::Down),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::North); // North to south
+                    map.spawn_vehicle(Direction::NorthToSouth);
                     println!("Spawned vehicle from North to South");
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::Right),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::West); // West to East
+                    map.spawn_vehicle(Direction::WestToEast);
                     println!("Spawned vehicle from West to East");
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::Left),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::East); // East to West
+                    map.spawn_vehicle(Direction::EastToWest);
                     println!("Spawned vehicle from East to West");
                 }
+                Event::KeyDown {
+                    keycode: Some(Keycode::R),
+                    ..
+                } => {
+                    map.spawn_random_vehicle();
+                    println!("Spawned random vehicle (any direction)");
+                },
+                // Event::KeyDown {
+                //     keycode: Some(Keycode::V),
+                //     ..
+                // } => {
+                //     map.spawn_vehicle(Direction::EastToSouth);
+                //     println!("tsesy ");
+                // }//for testing
                 _ => {}
             }
         }

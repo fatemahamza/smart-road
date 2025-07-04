@@ -23,13 +23,76 @@ impl VehicleManager {
         self.vehicles.push(vehicle);
     }
 
+    pub fn spawn_random_vehicle(&mut self) {
+        let mut vehicle = Vehicle::new_random();
+        vehicle.id = self.next_id;
+        self.next_id += 1;
+        self.vehicles.push(vehicle);
+    }
+
     pub fn update(&mut self) {
         for vehicle in &mut self.vehicles {
             match vehicle.direction {
-                Direction::South => vehicle.y -= vehicle.velocity, // South to North
-                Direction::North => vehicle.y += vehicle.velocity, // North to South
-                Direction::West => vehicle.x += vehicle.velocity,  // West to East
-                Direction::East => vehicle.x -= vehicle.velocity,  // East to West
+                Direction::SouthToNorth => vehicle.y -= vehicle.velocity,
+                Direction::NorthToSouth => vehicle.y += vehicle.velocity,
+                Direction::WestToEast => vehicle.x += vehicle.velocity,
+                Direction::EastToWest => vehicle.x -= vehicle.velocity,
+                Direction::SouthToEast => {
+                    if vehicle.y > 610.0 {
+                        vehicle.y -= vehicle.velocity;
+                    } else {
+                        vehicle.x += vehicle.velocity;
+                    }
+                }
+                Direction::SouthToWest => {
+                    if vehicle.y > 370.0 {
+                        vehicle.y -= vehicle.velocity;
+                    } else {
+                        vehicle.x -= vehicle.velocity;
+                    }
+                }
+                Direction::NorthToEast => {
+                    if vehicle.y < 450.0 {
+                        vehicle.y += vehicle.velocity;
+                    } else {
+                        vehicle.x += vehicle.velocity;
+                    }
+                }
+                Direction::NorthToWest => {
+                    if vehicle.y < 210.0 {
+                        vehicle.y += vehicle.velocity;
+                    } else {
+                        vehicle.x -= vehicle.velocity;
+                    }
+                }
+                Direction::WestToNorth => {
+                    if vehicle.x < 612.0 {
+                        vehicle.x += vehicle.velocity;
+                    } else {
+                        vehicle.y -= vehicle.velocity;
+                    }
+                }
+                Direction::WestToSouth => {
+                    if vehicle.x < 370.0 {
+                        vehicle.x += vehicle.velocity;
+                    } else {
+                        vehicle.y += vehicle.velocity;
+                    }
+                }
+                Direction::EastToNorth => {
+                    if vehicle.x > 775.0 {
+                        vehicle.x -= vehicle.velocity;
+                    } else {
+                        vehicle.y -= vehicle.velocity;
+                    }
+                }
+                Direction::EastToSouth => {
+                    if vehicle.x > 535.0 {
+                        vehicle.x -= vehicle.velocity;
+                    } else {
+                        vehicle.y += vehicle.velocity;
+                    }
+                }
             }
         }
     }
@@ -37,10 +100,70 @@ impl VehicleManager {
     pub fn render(&self, canvas: &mut Canvas<Window>, texture: &Texture) -> Result<(), String> {
         for vehicle in &self.vehicles {
             let rotation = match vehicle.direction {
-                Direction::South => 0.0,
-                Direction::North => 180.0,
-                Direction::West => 90.0,
-                Direction::East => 270.0,
+                Direction::SouthToNorth => 0.0,
+                Direction::NorthToSouth => 180.0,
+                Direction::WestToEast => 90.0,
+                Direction::EastToWest => 270.0,
+                Direction::SouthToEast => {
+                    if vehicle.y > 610.0 {
+                        0.0
+                    } else {
+                        90.0
+                    }
+                }
+                Direction::SouthToWest => {
+                    if vehicle.y > 370.0 {
+                        0.0
+                    } else {
+                        270.0
+                    }
+                }
+                Direction::NorthToEast => {
+                    if vehicle.y < 450.0 {
+                        180.0
+                    } else {
+                        90.0
+                    }
+                }
+                Direction::NorthToWest => {
+                    if vehicle.y < 210.0 {
+                        180.0
+                    } else {
+                        270.0
+                    }
+                }
+                Direction::WestToNorth => {
+                    if vehicle.x < 612.0 {
+                        90.0
+                    } else {
+                        0.0
+                    }
+                }
+                Direction::WestToSouth => {
+                    if vehicle.x < 370.0 {
+                        90.0
+                    } else {
+                        180.0
+                    }
+                }
+
+
+
+
+                Direction::EastToNorth => {
+                    if vehicle.x > 775.0 {
+                        270.0
+                    } else {
+                        0.0
+                    }
+                }
+                Direction::EastToSouth => {
+                    if vehicle.x > 535.0 {
+                        270.0
+                    } else {
+                        180.0
+                    }
+                }
             };
 
             canvas.copy_ex(
