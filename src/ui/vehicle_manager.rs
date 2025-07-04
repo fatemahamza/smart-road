@@ -1,11 +1,12 @@
-use crate::vehicle::{Direction, Vehicle};
+use crate::vehicle::{self, Direction, Vehicle};
 use sdl2::rect::Rect;
 use sdl2::render::{Canvas, Texture};
 use sdl2::video::Window;
-
+use crate::physics::Physics;
 pub struct VehicleManager {
     pub vehicles: Vec<Vehicle>,
     next_id: usize,
+    physics: Physics,
 }
 
 impl VehicleManager {
@@ -13,6 +14,7 @@ impl VehicleManager {
         VehicleManager {
             vehicles: Vec::new(),
             next_id: 0,
+            physics: Physics::new(),
         }
     }
 
@@ -95,6 +97,20 @@ impl VehicleManager {
                 }
             }
         }
+
+        // Apply physics and collision avoidance
+        let vehicles_clone = self.vehicles.clone();
+        for vehicle in &mut self.vehicles {
+            self.physics.adjust_velocity(vehicle, &vehicles_clone);
+        }
+
+        // Remove vehicle that are off-screen
+        self.vehicles.retain(|vehicle| {
+            vehicle.x > -100.0 && vehicle.x < 1300.0 &&
+            vehicle.y > -100.0 && vehicle.y < 1000.0
+        });
+
+        println!("Actice vehicles: {}", self.vehicles.len());
     }
 
     pub fn render(&self, canvas: &mut Canvas<Window>, texture: &Texture) -> Result<(), String> {
