@@ -1,14 +1,18 @@
-extern crate sdl2;
 use sdl2::event::Event;
+use sdl2::image::InitFlag;
 use sdl2::keyboard::Keycode;
 use sdl2::pixels::Color;
 
 mod ui;
+mod vehicle;
+
 use ui::map::Map;
+use vehicle::Direction;
 
 pub fn main() -> Result<(), String> {
     let sdl_context = sdl2::init()?;
     let video_subsystem = sdl_context.video()?;
+    let _image_context = sdl2::image::init(InitFlag::PNG)?;
 
     let window = video_subsystem
         .window("Smart Road", 1200, 900)
@@ -22,9 +26,10 @@ pub fn main() -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
 
-    let mut event_pump = sdl_context.event_pump().map_err(|e| e.to_string())?;
-    
-    let map = Map::new();
+    let texture_creator = canvas.texture_creator();
+
+    let mut map = Map::new(&texture_creator)?;
+    let mut event_pump = sdl_context.event_pump()?;
 
     'running: loop {
         for event in event_pump.poll_iter() {
@@ -34,16 +39,42 @@ pub fn main() -> Result<(), String> {
                     keycode: Some(Keycode::Escape),
                     ..
                 } => break 'running,
+                Event::KeyDown {
+                    keycode: Some(Keycode::Up),
+                    ..
+                } => {
+                    map.spawn_vehicle(Direction::South);
+                    println!("Spawned vehicle from South to North");
+                }
+                Event::KeyDown {
+                    keycode: Some(Keycode::Down),
+                    ..
+                } => {
+                    map.spawn_vehicle(Direction::North); // North to south
+                    println!("Spawned vehicle from North to South");
+                }
+                Event::KeyDown {
+                    keycode: Some(Keycode::Right),
+                    ..
+                } => {
+                    map.spawn_vehicle(Direction::West); // West to East
+                    println!("Spawned vehicle from West to East");
+                }
+                Event::KeyDown {
+                    keycode: Some(Keycode::Left),
+                    ..
+                } => {
+                    map.spawn_vehicle(Direction::East); // East to West
+                    println!("Spawned vehicle from East to West");
+                }
                 _ => {}
             }
         }
 
-
+        map.update();
         canvas.set_draw_color(Color::RGB(0, 0, 0));
         canvas.clear();
-
         map.render(&mut canvas)?;
-
         canvas.present();
     }
 
