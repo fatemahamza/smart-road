@@ -38,8 +38,8 @@ impl Vehicle {
         // let mut rng = rand::thread_rng();
         // let velocity = 2.0;
         let velocity = match rand::thread_rng().gen_range(0..3) {
-            0 => 1.5, // slow
-            1 => 2.0, // meduim
+            0 => 0.8, // slow
+            1 => 1.2, // meduim
             _ => 2.5, // fast
         };
 
