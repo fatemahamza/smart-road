@@ -92,7 +92,7 @@ pub fn main() -> Result<(), String> {
 
         if spawning {
             spawn_timer += 1;
-            if spawn_timer >= 10 {
+            if spawn_timer >= 120 {
                 map.spawn_random_vehicle();
                 spawn_timer = 0;
             }
