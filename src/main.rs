@@ -27,9 +27,10 @@ pub fn main() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
 
     let texture_creator = canvas.texture_creator();
-
     let mut map = Map::new(&texture_creator)?;
     let mut event_pump = sdl_context.event_pump()?;
+    let mut spawn_timer = 0;
+    let mut spawning = false;
 
     'running: loop {
         for event in event_pump.poll_iter() {
@@ -39,6 +40,16 @@ pub fn main() -> Result<(), String> {
                     keycode: Some(Keycode::Escape),
                     ..
                 } => break 'running,
+                Event::KeyDown {
+                    keycode: Some(Keycode::R),
+                    ..
+                } => {
+                    spawning = !spawning;
+                    println!(
+                        "Continuous spawning {}",
+                        if spawning { "ON" } else { "OFF" }
+                    );
+                }
                 Event::KeyDown {
                     keycode: Some(Keycode::Up),
                     ..
@@ -67,13 +78,6 @@ pub fn main() -> Result<(), String> {
                     map.spawn_vehicle(Direction::EastToWest);
                     println!("Spawned vehicle from East to West");
                 }
-                Event::KeyDown {
-                    keycode: Some(Keycode::R),
-                    ..
-                } => {
-                    map.spawn_random_vehicle();
-                    println!("Spawned random vehicle (any direction)");
-                },
                 // Event::KeyDown {
                 //     keycode: Some(Keycode::V),
                 //     ..
@@ -82,6 +86,14 @@ pub fn main() -> Result<(), String> {
                 //     println!("tsesy ");
                 // }//for testing
                 _ => {}
+            }
+        }
+
+        if spawning {
+            spawn_timer += 1;
+            if spawn_timer >= 10 {
+                map.spawn_random_vehicle();
+                spawn_timer = 0;
             }
         }
 
