@@ -162,10 +162,6 @@ impl VehicleManager {
                         180.0
                     }
                 }
-
-
-
-
                 Direction::EastToNorth => {
                     if vehicle.x > 775.0 {
                         270.0
