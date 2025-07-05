@@ -3,10 +3,10 @@ use sdl2::image::InitFlag;
 use sdl2::keyboard::Keycode;
 use sdl2::pixels::Color;
 
+mod intersection;
+mod physics;
 mod ui;
 mod vehicle;
-mod physics;
-mod intersection;
 
 use ui::map::Map;
 use vehicle::Direction;
@@ -41,7 +41,10 @@ pub fn main() -> Result<(), String> {
                 | Event::KeyDown {
                     keycode: Some(Keycode::Escape),
                     ..
-                } => break 'running,
+                } => {
+                    map.vehicle_manager.show_statistics();
+                    break 'running;
+                }
                 Event::KeyDown {
                     keycode: Some(Keycode::R),
                     ..

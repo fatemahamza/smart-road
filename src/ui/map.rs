@@ -8,7 +8,7 @@ use sdl2::video::WindowContext;
 
 pub struct Map<'a> {
     road_renderer: RoadRenderer,
-    vehicle_manager: VehicleManager,
+    pub vehicle_manager: VehicleManager,
     vehicle_texture: Texture<'a>,
 }
 

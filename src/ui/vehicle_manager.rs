@@ -4,11 +4,15 @@ use sdl2::render::{Canvas, Texture};
 use sdl2::video::Window;
 //use crate::physics::Physics;
 use crate::intersection::IntersectionManager;
+
+const TICK_RATE_TO_SECONDS: f32 = 1.0 / 60.0; // For 60 updates per second
 pub struct VehicleManager {
     pub vehicles: Vec<Vehicle>,
     next_id: usize,
     // physics: Physics,
     intersection_manager: IntersectionManager,
+    pub time: f32, // Overall simulation time
+    pub passed_vehicles: Vec<(usize, f32, f32, f32)>,
 }
 
 impl VehicleManager {
@@ -17,6 +21,8 @@ impl VehicleManager {
             vehicles: Vec::new(),
             next_id: 0,
             intersection_manager: IntersectionManager::new(),
+            time: 0.0,
+            passed_vehicles: Vec::new(),
         }
     }
 
@@ -34,8 +40,17 @@ impl VehicleManager {
         self.vehicles.push(vehicle);
     }
 
+    fn in_intersection(vehicle: &Vehicle) -> bool {
+        vehicle.x > 300.0 && vehicle.x < 900.0 && vehicle.y > 200.0 && vehicle.y < 700.0
+    }
+
     pub fn update(&mut self) {
+        self.time += 1.0;
         for vehicle in &mut self.vehicles {
+            // Record entry time if the vehicle enters the intersection
+            if VehicleManager::in_intersection(vehicle) && vehicle.entry_time.is_none() {
+                vehicle.entry_time = Some(self.time);
+            }
             match vehicle.direction {
                 Direction::SouthToNorth => vehicle.y -= vehicle.velocity,
                 Direction::NorthToSouth => vehicle.y += vehicle.velocity,
@@ -98,6 +113,12 @@ impl VehicleManager {
                     }
                 }
             }
+            if vehicle.velocity > vehicle.max_velocity {
+                vehicle.max_velocity = vehicle.velocity;
+            }
+            if vehicle.velocity < vehicle.min_velocity {
+                vehicle.min_velocity = vehicle.velocity;
+            }
         }
 
         self.intersection_manager.manage_traffic(&mut self.vehicles);
@@ -109,18 +130,51 @@ impl VehicleManager {
         // }
 
         // Remove vehicle that are off-screen
-        self.vehicles.retain(|vehicle| {
-            vehicle.x > -100.0 && vehicle.x < 1300.0 &&
-            vehicle.y > -100.0 && vehicle.y < 1000.0
-        });
+        // self.vehicles.retain(|vehicle| {
+        //     vehicle.x > -100.0 && vehicle.x < 1300.0 && vehicle.y > -100.0 && vehicle.y < 1000.0
+        // });
+        // Update min/max velocity tracking
+
+        // Handle vehicles exiting the screen
+        let mut i = 0;
+        while i < self.vehicles.len() {
+            let vehicle = &mut self.vehicles[i];
+            let is_offscreen = vehicle.x < -100.0
+                || vehicle.x > 1300.0
+                || vehicle.y < -100.0
+                || vehicle.y > 1000.0;
+
+            if is_offscreen {
+                vehicle.exit_time = Some(self.time);
+
+                // Only push to statistics if it entered the intersection
+                if let (Some(entry), Some(exit)) = (vehicle.entry_time, vehicle.exit_time) {
+                    let time_spent = exit - entry;
+                    // Record the vehicle's collected max_velocity and min_velocity
+                    self.passed_vehicles.push((
+                        vehicle.id,
+                        vehicle.max_velocity,
+                        vehicle.min_velocity,
+                        time_spent,
+                    ));
+                }
+
+                self.vehicles.remove(i);
+            } else {
+                i += 1;
+            }
+        }
 
         // println!("Actice vehicles: {}", self.vehicles.len());
 
-         // Statistics
+        // Statistics
         let close_calls = self.intersection_manager.get_close_calls();
         if close_calls > 0 {
-            println!("Close calls: {}, Active vehicles: {}", 
-                   close_calls, self.vehicles.len());
+            println!(
+                "Close calls: {}, Active vehicles: {}",
+                close_calls,
+                self.vehicles.len()
+            );
         } else {
             println!("Active vehicles: {}", self.vehicles.len());
         }
@@ -202,5 +256,63 @@ impl VehicleManager {
             )?;
         }
         Ok(())
+    }
+    pub fn show_statistics(&self) {
+        // Initialize with extreme values to ensure first comparison works
+        let mut overall_max_vel = f32::MIN;
+        let mut overall_min_vel = f32::MAX;
+        let mut max_time_in_seconds = f32::MIN;
+        let mut min_time_in_seconds = f32::MAX;
+
+        // Declare total_vehicles_passed here, outside the 'if' block
+        let total_vehicles_passed = self.passed_vehicles.len();
+
+        // Check if there are any passed vehicles to process
+        if total_vehicles_passed == 0 {
+            // Use the variable here
+            println!("\n========= TRAFFIC STATISTICS =========");
+            println!("No vehicles passed the intersection.");
+            println!(
+                "Total Close calls: {}",
+                self.intersection_manager.get_close_calls()
+            );
+            return;
+        }
+
+        // Loop through the collected statistics for each passed vehicle
+        for &(_id, vehicle_max_vel, vehicle_min_vel, time_taken_ticks) in &self.passed_vehicles {
+            // Update overall Max velocity (fastest speed achieved by ANY vehicle)
+            if vehicle_max_vel > overall_max_vel {
+                overall_max_vel = vehicle_max_vel;
+            }
+            // Update overall Min velocity (slowest speed reached by ANY vehicle)
+            if vehicle_min_vel < overall_min_vel {
+                overall_min_vel = vehicle_min_vel;
+            }
+
+            // --- IMPORTANT CHANGE HERE: Convert time_taken_ticks to seconds for comparison ---
+            let time_taken_seconds = time_taken_ticks * TICK_RATE_TO_SECONDS;
+
+            // Update Max time to pass (longest time taken by ANY vehicle)
+            if time_taken_seconds > max_time_in_seconds {
+                // Use the _in_seconds variable
+                max_time_in_seconds = time_taken_seconds;
+            }
+            // Update Min time to pass (shortest time taken by ANY vehicle)
+            if time_taken_seconds < min_time_in_seconds {
+                // Use the _in_seconds variable
+                min_time_in_seconds = time_taken_seconds;
+            }
+        }
+
+        let close_calls = self.intersection_manager.get_close_calls();
+
+        println!("\n========= TRAFFIC STATISTICS =========");
+        println!("Max number of passed vehicles: {}", total_vehicles_passed);
+        println!("Max velocity: {:.2}", overall_max_vel);
+        println!("Min velocity: {:.2}", overall_min_vel);
+        println!("Max time: {:.2} seconds", max_time_in_seconds);
+        println!("Min time: {:.2} seconds", min_time_in_seconds);
+        println!("Close calls: {}", close_calls);
     }
 }

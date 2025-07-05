@@ -1,20 +1,19 @@
 use rand::Rng;
 
-
 #[derive(Debug, Clone, Copy)]
 pub enum Direction {
-    SouthToNorth,   // Straight up
-    NorthToSouth,   // Straight down
-    WestToEast,     // Straight right
-    EastToWest,     // Straight left
-    SouthToEast,    //  bottom to right
-    SouthToWest,    //  bottom to left
-    NorthToEast,    //  top to right
-    NorthToWest,    //  top to left
-    WestToNorth,    //  left to top
-    WestToSouth,    //  left to bottom
-    EastToNorth,    //  right to top
-    EastToSouth,    //  right to bottom
+    SouthToNorth, // Straight up
+    NorthToSouth, // Straight down
+    WestToEast,   // Straight right
+    EastToWest,   // Straight left
+    SouthToEast,  //  bottom to right
+    SouthToWest,  //  bottom to left
+    NorthToEast,  //  top to right
+    NorthToWest,  //  top to left
+    WestToNorth,  //  left to top
+    WestToSouth,  //  left to bottom
+    EastToNorth,  //  right to top
+    EastToSouth,  //  right to bottom
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -32,6 +31,11 @@ pub struct Vehicle {
     pub velocity: f32,
     pub x: f32,
     pub y: f32,
+    pub entry_time: Option<f32>,
+    pub exit_time: Option<f32>,
+    pub max_velocity: f32,
+    pub min_velocity: f32,
+    pub entered_intersection: bool,
 }
 
 impl Vehicle {
@@ -66,6 +70,11 @@ impl Vehicle {
             velocity,
             x,
             y,
+            entry_time: None,
+            exit_time: None,
+            max_velocity: velocity,
+            min_velocity: velocity,
+            entered_intersection: false,
         }
     }
 
@@ -85,7 +94,7 @@ impl Vehicle {
             10 => Direction::EastToNorth,
             _ => Direction::EastToSouth,
         };
-        
+
         Self::new(direction)
     }
 }
