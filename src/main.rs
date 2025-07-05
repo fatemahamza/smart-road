@@ -15,6 +15,8 @@ pub fn main() -> Result<(), String> {
     let sdl_context = sdl2::init()?;
     let video_subsystem = sdl_context.video()?;
     let _image_context = sdl2::image::init(InitFlag::PNG)?;
+    let ttf_context = sdl2::ttf::init().map_err(|e| e.to_string())?;
+    let font = ttf_context.load_font("./assets/roboto.ttf", 18)?;
 
     let window = video_subsystem
         .window("Smart Road", 1200, 900)
@@ -42,7 +44,8 @@ pub fn main() -> Result<(), String> {
                     keycode: Some(Keycode::Escape),
                     ..
                 } => {
-                    map.vehicle_manager.show_statistics();
+                    let stats_text = map.vehicle_manager.get_statistics_string();
+                    show_statistics_screen(&mut canvas, &ttf_context, &font, &stats_text)?;
                     break 'running;
                 }
                 Event::KeyDown {
@@ -109,5 +112,40 @@ pub fn main() -> Result<(), String> {
         canvas.present();
     }
 
+    Ok(())
+}
+
+fn show_statistics_screen(
+    canvas: &mut sdl2::render::Canvas<sdl2::video::Window>,
+    ttf_context: &sdl2::ttf::Sdl2TtfContext,
+    font: &sdl2::ttf::Font,
+    stats_text: &str,
+) -> Result<(), String> {
+    use sdl2::pixels::Color;
+    use sdl2::rect::Rect;
+
+    canvas.set_draw_color(Color::RGB(0, 0, 0));
+    canvas.clear();
+
+    let texture_creator = canvas.texture_creator();
+    let lines: Vec<&str> = stats_text.lines().collect();
+
+    for (i, line) in lines.iter().enumerate() {
+        let surface = font
+            .render(line)
+            .blended(Color::WHITE)
+            .map_err(|e| e.to_string())?;
+        let texture = texture_creator
+            .create_texture_from_surface(&surface)
+            .map_err(|e| e.to_string())?;
+
+        let target = Rect::new(50, 50 + i as i32 * 30, surface.width(), surface.height());
+        canvas.copy(&texture, None, Some(target))?;
+    }
+
+    canvas.present();
+
+    // Wait a few seconds so the user can read
+    std::thread::sleep(std::time::Duration::from_secs(10));
     Ok(())
 }

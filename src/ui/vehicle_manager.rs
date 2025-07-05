@@ -315,4 +315,58 @@ impl VehicleManager {
         println!("Min time: {:.2} seconds", min_time_in_seconds);
         println!("Close calls: {}", close_calls);
     }
+
+    pub fn get_statistics_string(&self) -> String {
+        let mut output = String::new();
+
+        let mut overall_max_vel = f32::MIN;
+        let mut overall_min_vel = f32::MAX;
+        let mut max_time_in_seconds = f32::MIN;
+        let mut min_time_in_seconds = f32::MAX;
+
+        let total_vehicles_passed = self.passed_vehicles.len();
+
+        if total_vehicles_passed == 0 {
+            output.push_str("========= TRAFFIC STATISTICS =========\n");
+            output.push_str("No vehicles passed the intersection.\n");
+            output.push_str(&format!(
+                "Total Close calls: {}\n",
+                self.intersection_manager.get_close_calls()
+            ));
+            return output;
+        }
+
+        for &(_, vehicle_max_vel, vehicle_min_vel, time_taken_ticks) in &self.passed_vehicles {
+            if vehicle_max_vel > overall_max_vel {
+                overall_max_vel = vehicle_max_vel;
+            }
+            if vehicle_min_vel < overall_min_vel {
+                overall_min_vel = vehicle_min_vel;
+            }
+
+            let time_taken_seconds = time_taken_ticks * TICK_RATE_TO_SECONDS;
+
+            if time_taken_seconds > max_time_in_seconds {
+                max_time_in_seconds = time_taken_seconds;
+            }
+            if time_taken_seconds < min_time_in_seconds {
+                min_time_in_seconds = time_taken_seconds;
+            }
+        }
+
+        let close_calls = self.intersection_manager.get_close_calls();
+
+        output.push_str("========= TRAFFIC STATISTICS =========\n");
+        output.push_str(&format!(
+            "Max number of passed vehicles: {}\n",
+            total_vehicles_passed
+        ));
+        output.push_str(&format!("Max velocity: {:.2}\n", overall_max_vel));
+        output.push_str(&format!("Min velocity: {:.2}\n", overall_min_vel));
+        output.push_str(&format!("Max time: {:.2} seconds\n", max_time_in_seconds));
+        output.push_str(&format!("Min time: {:.2} seconds\n", min_time_in_seconds));
+        output.push_str(&format!("Close calls: {}\n", close_calls));
+
+        output
+    }
 }
