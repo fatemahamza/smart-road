@@ -1,4 +1,6 @@
-use crate::vehicle::Vehicle;
+//use sdl2::sys::CreateNotify;
+
+use crate::vehicle::{ Vehicle};
 
 pub struct Physics {
     pub min_velocity: f32,
@@ -11,11 +13,17 @@ pub struct Physics {
 impl Physics {
     pub fn new() -> Self {
         Physics {
-            min_velocity: 0.5,
-            normal_velocity: 2.0,
-            max_velocity: 3.5,
-            safety_distance: 80.0,
-            brake_distance: 120.0,
+            // min_velocity: 0.5,
+            // normal_velocity: 2.0,
+            // max_velocity: 3.5,
+            // safety_distance: 80.0,
+            // brake_distance: 120.0,
+
+            min_velocity: 0.3,
+            normal_velocity: 1.2,
+            max_velocity: 2.0,
+            safety_distance: 60.0,
+            brake_distance: 100.0,
         }
     }
 
@@ -23,141 +31,212 @@ impl Physics {
         ((v1.x - v2.x).powi(2) + (v1.y - v2.y).powi(2)).sqrt()
     }
 
-    pub fn vehicles_will_collide(v1: &Vehicle, v2: &Vehicle) -> bool {
-        // Check if vehicles are on collision course
-        let distance = Self::distance_between(v1, v2);
-
-        // If already too close 
-        if distance < 70.0 {
-            return true;
-        }
-
-        let intersection_area = |x: f32, y: f32| -> bool {
-            x > 300.0 && x < 900.0 && y > 200.0 && y < 700.0
-        };
-
-        if intersection_area(v1.x, v1.y) || intersection_area(v2.x, v2.y) {
-            let future_steps = 20;
-
-            // Calculate movement for each vehicle
-            let (v1_dx, v1_dy) = match v1.direction {
-                crate::vehicle::Direction::SouthToNorth => (0.0, -1.0),
-                crate::vehicle::Direction::NorthToSouth => (0.0, 1.0),
-                crate::vehicle::Direction::WestToEast => (1.0, 0.0),
-                crate::vehicle::Direction::EastToWest => (-1.0, 0.0),
-                crate::vehicle::Direction::SouthToEast => {
-                    if v1.y > 610.0 { (0.0, -1.0) } else { (1.0, 0.0) }
-                },
-                crate::vehicle::Direction::SouthToWest => {
-                    if v1.y > 370.0{ (0.0, -1.0) } else { (-1.0, 0.0) }
-                },
-                crate::vehicle::Direction::NorthToEast => {
-                    if v1.y < 450.0 { (0.0, 1.0) } else { (1.0, 0.0) }
-                },
-                crate::vehicle::Direction::NorthToWest => {
-                    if v1.y < 210.0 { (0.0, 1.0) } else { (-1.0, 0.0) }
-                },
-                crate::vehicle::Direction::WestToNorth => {
-                    if v1.x < 612.0 { (1.0, 0.0) } else { (0.0, -1.0) }
-                },
-                crate::vehicle::Direction::WestToSouth => {
-                    if v1.x < 370.0 { (1.0, 0.0) } else { (0.0, 1.0) }
-                },
-                crate::vehicle::Direction::EastToNorth => {
-                    if v1.x > 775.0 { (-1.0, 0.0) } else { (0.0, -1.0) }
-                },
-                crate::vehicle::Direction::EastToSouth => {
-                    if v1.x > 535.0 { (-1.0, 0.0) } else { (0.0, 1.0) }
-                },
-            };
-
-            let (v2_dx, v2_dy) = match v2.direction {
-                crate::vehicle::Direction::SouthToNorth => (0.0, -1.0),
-                crate::vehicle::Direction::NorthToSouth => (0.0, 1.0),
-                crate::vehicle::Direction::WestToEast => (1.0, 0.0),
-                crate::vehicle::Direction::EastToWest => (-1.0, 0.0),
-                crate::vehicle::Direction::SouthToEast => {
-                    if v2.y > 610.0 { (0.0, -1.0) } else { (1.0, 0.0) }
-                },
-                crate::vehicle::Direction::SouthToWest => {
-                    if v2.y > 370.0 { (0.0, -1.0) } else { (-1.0, 0.0) }
-                },
-                crate::vehicle::Direction::NorthToEast => {
-                    if v2.y < 450.0 { (0.0, 1.0) } else { (1.0, 0.0) }
-                },
-                crate::vehicle::Direction::NorthToWest => {
-                    if v2.y < 210.0 { (0.0, 1.0) } else { (-1.0, 0.0) }
-                },
-                crate::vehicle::Direction::WestToNorth => {
-                    if v2.x < 612.0 { (1.0, 0.0) } else { (0.0, -1.0) }
-                },
-                crate::vehicle::Direction::WestToSouth => {
-                    if v2.x < 370.0 { (1.0, 0.0) } else { (0.0, 1.0) }
-                },
-                crate::vehicle::Direction::EastToNorth => {
-                    if v2.x > 775.0 { (-1.0, 0.0) } else { (0.0, -1.0) }
-                },
-                crate::vehicle::Direction::EastToSouth => {
-                    if v2.x > 535.0 { (-1.0, 0.0) } else { (0.0, 1.0) }
-                },
-            };
-
-             let v1_future_x = v1.x + (v1_dx * v1.velocity * future_steps as f32);
-             let v1_future_y = v1.y + (v1_dy * v1.velocity * future_steps as f32);
-             let v2_future_x = v2.x + (v2_dx * v2.velocity * future_steps as f32);
-             let v2_future_y = v2.y + (v2_dy * v2.velocity * future_steps as f32);
-
-             let future_distance = ((v1_future_x - v2_future_x).powi(2) + (v1_future_y - v2_future_y)).sqrt();
-             future_distance < 100.0
-        } else {
-            false
-        }
+    pub fn too_close(v1: &Vehicle, v2: &Vehicle, safety_distance: f32) -> bool {
+        Self::distance_between(v1, v2) < safety_distance
     }
 
-    pub fn adjust_velocity(&self, vehicle: &mut Vehicle, other_vehicles: &[Vehicle]) {
-        let mut target_velocity = self.normal_velocity;
-        //let mut closest_distance = f32::INFINITY;
-        let mut should_brake = false;
-
-        // Check distance to all other vehicles
-        for other in other_vehicles {
-             if other.id == vehicle.id {
-                continue; // skip felf
-             }
-
-             let distance = Self::distance_between(vehicle, other);
-
-             // Emergency break if too close
-             if distance < self.safety_distance {
-                should_brake = true;
-                target_velocity = 0.3;
-                break;
-             }
-             // Slow down if getting close
-              else if distance < self.brake_distance {
-                let slowdown_factor = (distance - self.safety_distance) / 
-                                    (self.brake_distance - self.safety_distance);
-                target_velocity = self.min_velocity + 
-                                (self.normal_velocity - self.min_velocity) * slowdown_factor;
-             }
-             // If vehicles will collide
-             else if Self::vehicles_will_collide(vehicle, other) {
-               should_brake = true;
-               target_velocity = self.min_velocity;
-               println!("Vehicle {} avoiding collision with {}", vehicle.id, other.id);
-             }
-        }
-
-        // Apply velocity change
-        if should_brake {
-            vehicle.velocity = vehicle.velocity * 0.85; // Quick brake
+    pub fn apply_velocity_change(
+        &self,
+        vehicle: &mut Vehicle,
+        target_velocity: f32,
+        emergency_brake: bool
+    ) {
+        if emergency_brake {
+            vehicle.velocity *= 0.85;
         } else {
-            // Smooth velocity changes
             let velocity_change = target_velocity - vehicle.velocity;
-            vehicle.velocity += velocity_change * 0.12;
+            vehicle.velocity += velocity_change * 0.15;
         }
 
         // Clamp to valid range
-        vehicle.velocity = vehicle.velocity.clamp(0.2, self.max_velocity);
+        vehicle.velocity = vehicle.velocity.clamp(0.1, self.max_velocity);
     }
-}
+
+    // Calculate time for vehicle to travel a given distance at current velocity
+    pub fn time_to_travel_distance(distance: f32, velocity: f32) -> f32 {
+        if velocity <= 0.0 {
+            f32::INFINITY
+        } else {
+            distance / velocity
+        }
+    }
+
+    // Get movement direction vector for vehicle
+    // pub fn get_movement_vector(vehicle: &Vehicle) -> (f32, f32) {
+    //     match  vehicle.direction {
+    //         crate::vehicle::Direction::SouthToNorth => (0.0, -1.0),
+    //         crate::vehicle::Direction::NorthToSouth => (0.0, 1.0),
+    //         crate::vehicle::Direction::WestToEast => (1.0, 0.0),
+    //         crate::vehicle::Direction::EastToWest => (-1.0, 0.0),
+    //         crate::vehicle::Direction::SouthToEast => {
+    //             if vehicle.y > 610.0 { (0.0, -1.0) } else { (1.0, 0.0) }
+    //         },
+    //         crate::vehicle::Direction::SouthToWest => {
+    //             if vehicle.y > 370.0 { (0.0, -1.0) } else { (-1.0, 0.0) }
+    //         },
+    //         crate::vehicle::Direction::NorthToEast => {
+    //             if vehicle.y < 450.0 { (0.0, 1.0) } else { (1.0, 0.0) }
+    //         },
+    //         crate::vehicle::Direction::NorthToWest => {
+    //             if vehicle.y < 210.0 { (0.0, 1.0) } else { (-1.0, 0.0) }
+    //         },
+    //         crate::vehicle::Direction::WestToNorth => {
+    //             if vehicle.x < 612.0 { (1.0, 0.0) } else { (0.0, -1.0) }
+    //         },
+    //         crate::vehicle::Direction::WestToSouth => {
+    //             if vehicle.x < 370.0 { (1.0, 0.0) } else { (0.0, 1.0) }
+    //         },
+    //         crate::vehicle::Direction::EastToNorth => {
+    //             if vehicle.x > 775.0 { (-1.0, 0.0) } else { (0.0, -1.0) }
+    //         },
+    //         crate::vehicle::Direction::EastToSouth => {
+    //             if vehicle.x > 535.0 { (-1.0, 0.0) } else { (0.0, 1.0) }
+    //         },
+    //     }
+    // }
+
+    // // Predict future position after given time
+    // pub fn predict_future_position(vehicle: &Vehicle, time_steps: f32) -> (f32, f32) {
+    //     let (dx, dy) = Self::get_movement_vector(vehicle);
+    //     let distance = vehicle.velocity * time_steps;
+    //     (vehicle.x + dx * distance, vehicle.y + dy * distance)
+    // }
+
+    // pub fn vehicles_will_collide(v1: &Vehicle, v2: &Vehicle) -> bool {
+    //     // Check if vehicles are on collision course
+    //     let distance = Self::distance_between(v1, v2);
+
+    //     // If already too close 
+    //     if distance < 70.0 {
+    //         return true;
+    //     }
+
+    //     let intersection_area = |x: f32, y: f32| -> bool {
+    //         x > 300.0 && x < 900.0 && y > 200.0 && y < 700.0
+    //     };
+
+    //     if intersection_area(v1.x, v1.y) || intersection_area(v2.x, v2.y) {
+    //         let future_steps = 20;
+
+    //         // Calculate movement for each vehicle
+    //         let (v1_dx, v1_dy) = match v1.direction {
+    //             crate::vehicle::Direction::SouthToNorth => (0.0, -1.0),
+    //             crate::vehicle::Direction::NorthToSouth => (0.0, 1.0),
+    //             crate::vehicle::Direction::WestToEast => (1.0, 0.0),
+    //             crate::vehicle::Direction::EastToWest => (-1.0, 0.0),
+    //             crate::vehicle::Direction::SouthToEast => {
+    //                 if v1.y > 610.0 { (0.0, -1.0) } else { (1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::SouthToWest => {
+    //                 if v1.y > 370.0{ (0.0, -1.0) } else { (-1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::NorthToEast => {
+    //                 if v1.y < 450.0 { (0.0, 1.0) } else { (1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::NorthToWest => {
+    //                 if v1.y < 210.0 { (0.0, 1.0) } else { (-1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::WestToNorth => {
+    //                 if v1.x < 612.0 { (1.0, 0.0) } else { (0.0, -1.0) }
+    //             },
+    //             crate::vehicle::Direction::WestToSouth => {
+    //                 if v1.x < 370.0 { (1.0, 0.0) } else { (0.0, 1.0) }
+    //             },
+    //             crate::vehicle::Direction::EastToNorth => {
+    //                 if v1.x > 775.0 { (-1.0, 0.0) } else { (0.0, -1.0) }
+    //             },
+    //             crate::vehicle::Direction::EastToSouth => {
+    //                 if v1.x > 535.0 { (-1.0, 0.0) } else { (0.0, 1.0) }
+    //             },
+    //         };
+
+    //         let (v2_dx, v2_dy) = match v2.direction {
+    //             crate::vehicle::Direction::SouthToNorth => (0.0, -1.0),
+    //             crate::vehicle::Direction::NorthToSouth => (0.0, 1.0),
+    //             crate::vehicle::Direction::WestToEast => (1.0, 0.0),
+    //             crate::vehicle::Direction::EastToWest => (-1.0, 0.0),
+    //             crate::vehicle::Direction::SouthToEast => {
+    //                 if v2.y > 610.0 { (0.0, -1.0) } else { (1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::SouthToWest => {
+    //                 if v2.y > 370.0 { (0.0, -1.0) } else { (-1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::NorthToEast => {
+    //                 if v2.y < 450.0 { (0.0, 1.0) } else { (1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::NorthToWest => {
+    //                 if v2.y < 210.0 { (0.0, 1.0) } else { (-1.0, 0.0) }
+    //             },
+    //             crate::vehicle::Direction::WestToNorth => {
+    //                 if v2.x < 612.0 { (1.0, 0.0) } else { (0.0, -1.0) }
+    //             },
+    //             crate::vehicle::Direction::WestToSouth => {
+    //                 if v2.x < 370.0 { (1.0, 0.0) } else { (0.0, 1.0) }
+    //             },
+    //             crate::vehicle::Direction::EastToNorth => {
+    //                 if v2.x > 775.0 { (-1.0, 0.0) } else { (0.0, -1.0) }
+    //             },
+    //             crate::vehicle::Direction::EastToSouth => {
+    //                 if v2.x > 535.0 { (-1.0, 0.0) } else { (0.0, 1.0) }
+    //             },
+    //         };
+
+    //          let v1_future_x = v1.x + (v1_dx * v1.velocity * future_steps as f32);
+    //          let v1_future_y = v1.y + (v1_dy * v1.velocity * future_steps as f32);
+    //          let v2_future_x = v2.x + (v2_dx * v2.velocity * future_steps as f32);
+    //          let v2_future_y = v2.y + (v2_dy * v2.velocity * future_steps as f32);
+
+    //          let future_distance = ((v1_future_x - v2_future_x).powi(2) + (v1_future_y - v2_future_y)).sqrt();
+    //          future_distance < 100.0
+    //     } else {
+    //         false
+    //     }
+    // }
+
+//     pub fn adjust_velocity(&self, vehicle: &mut Vehicle, other_vehicles: &[Vehicle]) {
+//         let mut target_velocity = self.normal_velocity;
+//         //let mut closest_distance = f32::INFINITY;
+//         let mut should_brake = false;
+
+//         // Check distance to all other vehicles
+//         for other in other_vehicles {
+//              if other.id == vehicle.id {
+//                 continue; // skip felf
+//              }
+
+//              let distance = Self::distance_between(vehicle, other);
+
+//              // Emergency break if too close
+//              if distance < self.safety_distance {
+//                 should_brake = true;
+//                 target_velocity = 0.3;
+//                 break;
+//              }
+//              // Slow down if getting close
+//               else if distance < self.brake_distance {
+//                 let slowdown_factor = (distance - self.safety_distance) / 
+//                                     (self.brake_distance - self.safety_distance);
+//                 target_velocity = self.min_velocity + 
+//                                 (self.normal_velocity - self.min_velocity) * slowdown_factor;
+//              }
+//              // If vehicles will collide
+//              else if Self::vehicles_will_collide(vehicle, other) {
+//                should_brake = true;
+//                target_velocity = self.min_velocity;
+//                println!("Vehicle {} avoiding collision with {}", vehicle.id, other.id);
+//              }
+//         }
+
+//         // Apply velocity change
+//         if should_brake {
+//             vehicle.velocity = vehicle.velocity * 0.85; // Quick brake
+//         } else {
+//             // Smooth velocity changes
+//             let velocity_change = target_velocity - vehicle.velocity;
+//             vehicle.velocity += velocity_change * 0.12;
+//         }
+
+//         // Clamp to valid range
+//         vehicle.velocity = vehicle.velocity.clamp(0.2, self.max_velocity);
+//     }
+ }

@@ -2,11 +2,13 @@ use crate::vehicle::{self, Direction, Vehicle};
 use sdl2::rect::Rect;
 use sdl2::render::{Canvas, Texture};
 use sdl2::video::Window;
-use crate::physics::Physics;
+//use crate::physics::Physics;
+use crate::intersection::IntersectionManager;
 pub struct VehicleManager {
     pub vehicles: Vec<Vehicle>,
     next_id: usize,
-    physics: Physics,
+    // physics: Physics,
+    intersection_manager: IntersectionManager,
 }
 
 impl VehicleManager {
@@ -14,7 +16,7 @@ impl VehicleManager {
         VehicleManager {
             vehicles: Vec::new(),
             next_id: 0,
-            physics: Physics::new(),
+            intersection_manager: IntersectionManager::new(),
         }
     }
 
@@ -98,11 +100,13 @@ impl VehicleManager {
             }
         }
 
+        self.intersection_manager.manage_traffic(&mut self.vehicles);
+
         // Apply physics and collision avoidance
-        let vehicles_clone = self.vehicles.clone();
-        for vehicle in &mut self.vehicles {
-            self.physics.adjust_velocity(vehicle, &vehicles_clone);
-        }
+        // let vehicles_clone = self.vehicles.clone();
+        // for vehicle in &mut self.vehicles {
+        //     self.physics.adjust_velocity(vehicle, &vehicles_clone);
+        // }
 
         // Remove vehicle that are off-screen
         self.vehicles.retain(|vehicle| {
@@ -110,7 +114,16 @@ impl VehicleManager {
             vehicle.y > -100.0 && vehicle.y < 1000.0
         });
 
-        println!("Actice vehicles: {}", self.vehicles.len());
+        // println!("Actice vehicles: {}", self.vehicles.len());
+
+         // Statistics
+        let close_calls = self.intersection_manager.get_close_calls();
+        if close_calls > 0 {
+            println!("Close calls: {}, Active vehicles: {}", 
+                   close_calls, self.vehicles.len());
+        } else {
+            println!("Active vehicles: {}", self.vehicles.len());
+        }
     }
 
     pub fn render(&self, canvas: &mut Canvas<Window>, texture: &Texture) -> Result<(), String> {
