@@ -232,29 +232,29 @@ impl IntersectionManager {
 
                 let distance = Physics::distance_between(&vehicles[i], &vehicles[j]);
 
+                if self.physics.is_in_front(&vehicles[i], &vehicles[j]) {
+                    let required_distance = self.physics.following_distance + 
+                        (vehicles[i].velocity * 2.0);
+
+                    if distance < required_distance {
+                        let slowdown_factor = (distance - self.physics.safety_distance) / 
+                            (required_distance - self.physics.safety_distance);
+                        target_velocity = vehicles[j].velocity * slowdown_factor.max(0.5);
+                        should_brake = true;
+                    }
+                }
+
                 // Emergency situation - too close
-                if Physics::too_close(&vehicles[i], &vehicles[j], self.physics.safety_distance) {
+                if distance < self.physics.safety_distance {
                     emergency_brake = true;
                     target_velocity = 0.2;
                     self.close_calls += 1;
-                    break;
                 }
 
                 // Intersection management
                 if self.should_yield(&vehicles[i], &vehicles[j]) {
                     should_brake = true;
-                    target_velocity = self.physics.min_velocity;
-                    println!("Vehicle {} yielding to vehicle {} at intersection", 
-                           vehicles[i].id, vehicles[j].id);
-                }
-
-                // General proximity slowing (for same-lane traffic)
-                if distance < self.physics.brake_distance && !should_brake {
-                    let slowdown_factor = (distance - self.physics.safety_distance) / 
-                                        (self.physics.brake_distance - self.physics.safety_distance);
-                    target_velocity = (self.physics.min_velocity + 
-                                     (self.physics.normal_velocity - self.physics.min_velocity) * slowdown_factor)
-                                     .max(self.physics.min_velocity);
+                    target_velocity = target_velocity.min(self.physics.min_velocity);
                 }
             }
 

@@ -27,10 +27,29 @@ impl VehicleManager {
     }
 
     pub fn spawn_vehicle(&mut self, direction: Direction) {
-        let mut vehicle = Vehicle::new(direction);
-        vehicle.id = self.next_id;
-        self.next_id += 1;
-        self.vehicles.push(vehicle);
+        let (spawn_x, spawn_y) = match direction {
+            Direction::SouthToNorth => (700.0, 800.0),
+            Direction::NorthToSouth => (460.0, -50.0),
+            Direction::WestToEast => (-100.0, 530.0),
+            Direction::EastToWest => (1300.0, 290.0),
+            _ => (0.0, 0.0),
+        };
+
+        let mut can_spawn = true;
+        for vehicle in &self.vehicles {
+            let distance = ((vehicle.x - spawn_x).powi(2) + (vehicle.y - spawn_y).powi(2)).sqrt();
+            if distance < 150.0 { // Minimum spawn distance
+                can_spawn = false;
+                break;
+            }
+        }
+
+        if can_spawn {
+            let mut vehicle = Vehicle::new(direction);
+            vehicle.id = self.next_id;
+            self.next_id += 1;
+            self.vehicles.push(vehicle);
+        }
     }
 
     pub fn spawn_random_vehicle(&mut self) {

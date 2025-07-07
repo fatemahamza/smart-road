@@ -1,6 +1,6 @@
 //use sdl2::sys::CreateNotify;
 
-use crate::vehicle::{ Vehicle};
+use crate::vehicle::{ Direction, Vehicle};
 
 pub struct Physics {
     pub min_velocity: f32,
@@ -8,7 +8,9 @@ pub struct Physics {
     pub max_velocity: f32,
     pub safety_distance: f32,
     pub brake_distance: f32,
+    pub following_distance: f32,
 }
+
 
 impl Physics {
     pub fn new() -> Self {
@@ -24,6 +26,7 @@ impl Physics {
             max_velocity: 2.0,
             safety_distance: 60.0,
             brake_distance: 100.0,
+              following_distance: 80.0,
         }
     }
 
@@ -42,14 +45,22 @@ impl Physics {
         emergency_brake: bool
     ) {
         if emergency_brake {
-            vehicle.velocity *= 0.85;
+            vehicle.velocity = (vehicle.velocity * 0.7).max(self.min_velocity);
         } else {
-            let velocity_change = target_velocity - vehicle.velocity;
-            vehicle.velocity += velocity_change * 0.15;
+            let acceleration = if target_velocity > vehicle.velocity {
+                0.1 
+            } else {
+                0.2 
+            };
+            
+            let velocity_diff = target_velocity - vehicle.velocity;
+            vehicle.velocity += velocity_diff * acceleration;
         }
 
         // Clamp to valid range
-        vehicle.velocity = vehicle.velocity.clamp(0.1, self.max_velocity);
+        vehicle.velocity = vehicle.velocity
+            .clamp(self.min_velocity, self.max_velocity)
+            .max(0.1);
     }
 
     // Calculate time for vehicle to travel a given distance at current velocity
@@ -61,6 +72,70 @@ impl Physics {
         }
     }
 
+    pub fn is_in_front(&self, vehicle: &Vehicle, other: &Vehicle) -> bool {
+    match vehicle.direction {
+        Direction::SouthToNorth => other.y < vehicle.y && (other.x - vehicle.x).abs() < 50.0,
+        Direction::NorthToSouth => other.y > vehicle.y && (other.x - vehicle.x).abs() < 50.0,
+        Direction::WestToEast => other.x > vehicle.x && (other.y - vehicle.y).abs() < 50.0,
+        Direction::EastToWest => other.x < vehicle.x && (other.y - vehicle.y).abs() < 50.0,
+        Direction::SouthToEast => {
+            if vehicle.y > 610.0 {
+                other.y < vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            } else {
+                other.x > vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            }
+        }
+        Direction::SouthToWest => {
+            if vehicle.y > 370.0 {
+                other.y < vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            } else {
+                other.x < vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            }
+        }
+        Direction::NorthToEast => {
+            if vehicle.y < 450.0 {
+                other.y > vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            } else {
+                other.x > vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            }
+        }
+        Direction::NorthToWest => {
+            if vehicle.y < 210.0 {
+                other.y > vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            } else {
+                other.x < vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            }
+        }
+        Direction::WestToNorth => {
+            if vehicle.x < 612.0 {
+                other.x > vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            } else {
+                other.y < vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            }
+        }
+        Direction::WestToSouth => {
+            if vehicle.x < 370.0 {
+                other.x > vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            } else {
+                other.y > vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            }
+        }
+        Direction::EastToNorth => {
+            if vehicle.x > 775.0 {
+                other.x < vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            } else {
+                other.y < vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            }
+        }
+        Direction::EastToSouth => {
+            if vehicle.x > 535.0 {
+                other.x < vehicle.x && (other.y - vehicle.y).abs() < 50.0
+            } else {
+                other.y > vehicle.y && (other.x - vehicle.x).abs() < 50.0
+            }
+        }
+    }
+}
     // Get movement direction vector for vehicle
     // pub fn get_movement_vector(vehicle: &Vehicle) -> (f32, f32) {
     //     match  vehicle.direction {
