@@ -13,44 +13,74 @@ pub struct VehicleManager {
     intersection_manager: IntersectionManager,
     pub time: f32, // Overall simulation time
     pub passed_vehicles: Vec<(usize, f32, f32, f32)>,
+    spawn_queues: std::collections::HashMap<Direction, Vec<()>>, 
 }
 
 impl VehicleManager {
     pub fn new() -> Self {
+        let mut queues = std::collections::HashMap::new();
+        queues.insert(Direction::SouthToNorth, Vec::new());
+        queues.insert(Direction::NorthToSouth, Vec::new());
+        queues.insert(Direction::WestToEast, Vec::new());
+        queues.insert(Direction::EastToWest, Vec::new());
+        
         VehicleManager {
             vehicles: Vec::new(),
             next_id: 0,
             intersection_manager: IntersectionManager::new(),
             time: 0.0,
             passed_vehicles: Vec::new(),
+            spawn_queues: queues,
         }
     }
 
     pub fn spawn_vehicle(&mut self, direction: Direction) {
+        self.spawn_queues.get_mut(&direction).unwrap().push(());
+        println!("Added spawn request for {:?}", direction);
+        self.try_spawn(direction);
+    }
+
+    fn try_spawn(&mut self, direction: Direction) {
+        if self.spawn_queues[&direction].is_empty() {
+            return;
+        }
+
         let (spawn_x, spawn_y) = match direction {
             Direction::SouthToNorth => (700.0, 800.0),
             Direction::NorthToSouth => (460.0, -50.0),
             Direction::WestToEast => (-100.0, 530.0),
             Direction::EastToWest => (1300.0, 290.0),
-            _ => (0.0, 0.0),
+            _ => return,
         };
 
-        let mut can_spawn = true;
-        for vehicle in &self.vehicles {
-            let distance = ((vehicle.x - spawn_x).powi(2) + (vehicle.y - spawn_y).powi(2)).sqrt();
-            if distance < 150.0 { // Minimum spawn distance
-                can_spawn = false;
-                break;
+        let spawn_area_clear = !self.vehicles.iter().any(|v| {
+            v.direction == direction &&
+            match direction {
+                Direction::SouthToNorth => (v.y - spawn_y).abs() < 80.0,
+                Direction::NorthToSouth => (v.y - spawn_y).abs() < 80.0,
+                Direction::WestToEast => (v.x - spawn_x).abs() < 80.0,
+                Direction::EastToWest => (v.x - spawn_x).abs() < 80.0,
+                _ => false
             }
-        }
+        });
 
-        if can_spawn {
+        if spawn_area_clear {
+            self.spawn_queues.get_mut(&direction).unwrap().pop();
+
             let mut vehicle = Vehicle::new(direction);
             vehicle.id = self.next_id;
+            vehicle.x = spawn_x;
+            vehicle.y = spawn_y;
             self.next_id += 1;
             self.vehicles.push(vehicle);
+
+            println!("Spawned vehicle {} at ({:.1}, {:.1}) going {:?}",
+                    vehicle.id, vehicle.x, vehicle.y, direction);
+
+            self.try_spawn(direction);
         }
     }
+
 
     pub fn spawn_random_vehicle(&mut self) {
         let mut vehicle = Vehicle::new_random();
@@ -65,6 +95,12 @@ impl VehicleManager {
 
     pub fn update(&mut self) {
         self.time += 1.0;
+        
+        self.try_spawn(Direction::SouthToNorth);
+        self.try_spawn(Direction::NorthToSouth); 
+        self.try_spawn(Direction::WestToEast);
+        self.try_spawn(Direction::EastToWest);
+
         for vehicle in &mut self.vehicles {
             // Record entry time if the vehicle enters the intersection
             if VehicleManager::in_intersection(vehicle) && vehicle.entry_time.is_none() {

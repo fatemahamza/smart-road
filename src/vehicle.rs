@@ -1,6 +1,6 @@
 use rand::Rng;
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy,PartialEq,Eq,Hash)]
 pub enum Direction {
     SouthToNorth, // Straight up
     NorthToSouth, // Straight down
