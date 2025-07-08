@@ -35,8 +35,18 @@ pub fn main() -> Result<(), String> {
     let mut event_pump = sdl_context.event_pump()?;
     let mut spawn_timer = 0;
     let mut spawning = false;
+    
+    // Add cooldown timers for each direction
+    let mut last_spawn_up = 0u32;
+    let mut last_spawn_down = 0u32;
+    let mut last_spawn_right = 0u32;
+    let mut last_spawn_left = 0u32;
+    let mut frame_count = 0u32;
+    let spawn_cooldown = 60; // 60 frames = 1 second cooldown
 
     'running: loop {
+        frame_count += 1;
+        
         for event in event_pump.poll_iter() {
             match event {
                 Event::Quit { .. }
@@ -62,37 +72,43 @@ pub fn main() -> Result<(), String> {
                     keycode: Some(Keycode::Up),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::SouthToNorth);
-                    println!("Spawned vehicle from South to North");
+                    // Check cooldown before spawning
+                    if frame_count - last_spawn_up >= spawn_cooldown {
+                        map.spawn_vehicle(Direction::SouthToNorth);
+                        last_spawn_up = frame_count;
+                        println!("Spawned vehicle from South to North");
+                    }
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::Down),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::NorthToSouth);
-                    println!("Spawned vehicle from North to South");
+                    if frame_count - last_spawn_down >= spawn_cooldown {
+                        map.spawn_vehicle(Direction::NorthToSouth);
+                        last_spawn_down = frame_count;
+                        println!("Spawned vehicle from North to South");
+                    }
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::Right),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::WestToEast);
-                    println!("Spawned vehicle from West to East");
+                    if frame_count - last_spawn_right >= spawn_cooldown {
+                        map.spawn_vehicle(Direction::WestToEast);
+                        last_spawn_right = frame_count;
+                        println!("Spawned vehicle from West to East");
+                    }
                 }
                 Event::KeyDown {
                     keycode: Some(Keycode::Left),
                     ..
                 } => {
-                    map.spawn_vehicle(Direction::EastToWest);
-                    println!("Spawned vehicle from East to West");
+                    if frame_count - last_spawn_left >= spawn_cooldown {
+                        map.spawn_vehicle(Direction::EastToWest);
+                        last_spawn_left = frame_count;
+                        println!("Spawned vehicle from East to West");
+                    }
                 }
-                // Event::KeyDown {
-                //     keycode: Some(Keycode::V),
-                //     ..
-                // } => {
-                //     map.spawn_vehicle(Direction::EastToSouth);
-                //     println!("tsesy ");
-                // }//for testing
                 _ => {}
             }
         }

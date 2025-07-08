@@ -60,7 +60,7 @@ impl IntersectionManager {
     // Check if two vehicle paths will actually intersect
     pub fn paths_intersect(&self, v1: &Vehicle, v2: &Vehicle) -> bool {
         match (v1.direction, v2.direction) {
-            // Straight paths that cross
+            // Straight paths that cross (perpendicular)
             (Direction::SouthToNorth, Direction::WestToEast)
             | (Direction::SouthToNorth, Direction::EastToWest)
             | (Direction::NorthToSouth, Direction::WestToEast)
@@ -69,12 +69,6 @@ impl IntersectionManager {
             | (Direction::WestToEast, Direction::NorthToSouth)
             | (Direction::EastToWest, Direction::SouthToNorth)
             | (Direction::EastToWest, Direction::NorthToSouth) => true,
-
-            // Head-on collisions
-            (Direction::SouthToNorth, Direction::NorthToSouth)
-            | (Direction::NorthToSouth, Direction::SouthToNorth)
-            | (Direction::WestToEast, Direction::EastToWest)
-            | (Direction::EastToWest, Direction::WestToEast) => true,
 
             // Left turns that conflict with straight traffic
             (Direction::SouthToWest, Direction::WestToEast)
@@ -92,7 +86,7 @@ impl IntersectionManager {
             | (Direction::NorthToEast, Direction::WestToSouth)
             | (Direction::NorthToWest, Direction::EastToSouth) => true,
 
-            // Same direction - no conflict unless head-on
+            // All other combinations don't conflict
             _ => false,
         }
     }
