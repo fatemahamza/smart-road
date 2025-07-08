@@ -15,22 +15,17 @@ pub struct Physics {
 impl Physics {
     pub fn new() -> Self {
         Physics {
-            // min_velocity: 0.5,
-            // normal_velocity: 2.0,
-            // max_velocity: 3.5,
-            // safety_distance: 80.0,
-            // brake_distance: 120.0,
-
-            min_velocity: 0.3,
-            normal_velocity: 1.2,
-            max_velocity: 2.0,
-            safety_distance: 60.0,
-            brake_distance: 100.0,
-              following_distance: 80.0,
+            min_velocity: 0.5, 
+            normal_velocity: 2.5,   
+            max_velocity: 4.0,
+            safety_distance: 80.0,
+            brake_distance: 80.0,
+            following_distance: 120.0, 
         }
     }
 
-    pub fn distance_between(v1: &Vehicle, v2: &Vehicle) -> f32 {
+
+   pub fn distance_between(v1: &Vehicle, v2: &Vehicle) -> f32 {
         ((v1.x - v2.x).powi(2) + (v1.y - v2.y).powi(2)).sqrt()
     }
 
@@ -38,30 +33,29 @@ impl Physics {
         Self::distance_between(v1, v2) < safety_distance
     }
 
-    pub fn apply_velocity_change(
+ pub fn apply_velocity_change(
         &self,
         vehicle: &mut Vehicle,
         target_velocity: f32,
-        emergency_brake: bool
+        should_stop: bool
     ) {
-        if emergency_brake {
-            vehicle.velocity = (vehicle.velocity * 0.7).max(self.min_velocity);
+        if should_stop {
+            vehicle.velocity = self.min_velocity * 0.5;
         } else {
             let acceleration = if target_velocity > vehicle.velocity {
-                0.1 
+                0.15
             } else {
-                0.2 
+                0.3
             };
             
-            let velocity_diff = target_velocity - vehicle.velocity;
-            vehicle.velocity += velocity_diff * acceleration;
+            vehicle.velocity += (target_velocity - vehicle.velocity) * acceleration;
         }
 
-        // Clamp to valid range
         vehicle.velocity = vehicle.velocity
-            .clamp(self.min_velocity, self.max_velocity)
-            .max(0.1);
+            .clamp(self.min_velocity, self.max_velocity);
     }
+
+
 
     // Calculate time for vehicle to travel a given distance at current velocity
     pub fn time_to_travel_distance(distance: f32, velocity: f32) -> f32 {
@@ -72,7 +66,16 @@ impl Physics {
         }
     }
 
-    pub fn is_in_front(&self, vehicle: &Vehicle, other: &Vehicle) -> bool {
+//  pub fn is_in_front(&self, vehicle: &Vehicle, other: &Vehicle) -> bool {
+//         match vehicle.direction {
+//             Direction::SouthToNorth => other.y < vehicle.y && (other.x - vehicle.x).abs() < 50.0,
+//             Direction::NorthToSouth => other.y > vehicle.y && (other.x - vehicle.x).abs() < 50.0,
+//             Direction::WestToEast => other.x > vehicle.x && (other.y - vehicle.y).abs() < 50.0,
+//             Direction::EastToWest => other.x < vehicle.x && (other.y - vehicle.y).abs() < 50.0,
+//             _ => false // For turning vehicles, we don't consider them in the same lane
+//         }
+    // }
+        pub fn is_in_front(&self, vehicle: &Vehicle, other: &Vehicle) -> bool {
     match vehicle.direction {
         Direction::SouthToNorth => other.y < vehicle.y && (other.x - vehicle.x).abs() < 50.0,
         Direction::NorthToSouth => other.y > vehicle.y && (other.x - vehicle.x).abs() < 50.0,

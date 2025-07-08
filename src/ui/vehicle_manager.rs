@@ -94,7 +94,14 @@ impl VehicleManager {
     }
 
     pub fn update(&mut self) {
-        self.time += 1.0;
+              self.time += 1.0;
+        
+        self.intersection_manager.manage_traffic(&mut self.vehicles);
+
+        for vehicle in &mut self.vehicles {
+            vehicle.update_position();
+        }
+
         
         self.try_spawn(Direction::SouthToNorth);
         self.try_spawn(Direction::NorthToSouth); 

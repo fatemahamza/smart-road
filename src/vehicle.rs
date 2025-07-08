@@ -1,6 +1,6 @@
 use rand::Rng;
 
-#[derive(Debug, Clone, Copy,PartialEq,Eq,Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Direction {
     SouthToNorth, // Straight up
     NorthToSouth, // Straight down
@@ -36,6 +36,7 @@ pub struct Vehicle {
     pub max_velocity: f32,
     pub min_velocity: f32,
     pub entered_intersection: bool,
+    pub is_waiting: bool,
 }
 
 impl Vehicle {
@@ -75,9 +76,86 @@ impl Vehicle {
             max_velocity: velocity,
             min_velocity: velocity,
             entered_intersection: false,
+            is_waiting: false,
         }
     }
+    pub fn update_position(&mut self) {
+        let effective_velocity = if self.is_waiting {
+            self.velocity * 0.1
+        } else {
+            self.velocity
+        };
 
+        match self.direction {
+            Direction::SouthToNorth => self.y -= effective_velocity,
+            Direction::NorthToSouth => self.y += effective_velocity,
+            Direction::WestToEast => self.x += effective_velocity,
+            Direction::EastToWest => self.x -= effective_velocity,
+            Direction::SouthToEast => {
+                if self.y > 610.0 {
+                    self.y -= effective_velocity;
+                } else {
+                    self.x += effective_velocity;
+                }
+            }
+            Direction::SouthToWest => {
+                if self.y > 370.0 {
+                    self.y -= effective_velocity;
+                } else {
+                    self.x -= effective_velocity;
+                }
+            }
+            Direction::NorthToEast => {
+                if self.y < 450.0 {
+                    self.y += effective_velocity;
+                } else {
+                    self.x += effective_velocity;
+                }
+            }
+            Direction::NorthToWest => {
+                if self.y < 210.0 {
+                    self.y += effective_velocity;
+                } else {
+                    self.x -= effective_velocity;
+                }
+            }
+            Direction::WestToNorth => {
+                if self.x < 612.0 {
+                    self.x += effective_velocity;
+                } else {
+                    self.y -= effective_velocity;
+                }
+            }
+            Direction::WestToSouth => {
+                if self.x < 370.0 {
+                    self.x += effective_velocity;
+                } else {
+                    self.y += effective_velocity;
+                }
+            }
+            Direction::EastToNorth => {
+                if self.x > 775.0 {
+                    self.x -= effective_velocity;
+                } else {
+                    self.y -= effective_velocity;
+                }
+            }
+            Direction::EastToSouth => {
+                if self.x > 535.0 {
+                    self.x -= effective_velocity;
+                } else {
+                    self.y += effective_velocity;
+                }
+            }
+        }
+
+        if self.velocity > self.max_velocity {
+            self.max_velocity = self.velocity;
+        }
+        if self.velocity < self.min_velocity {
+            self.min_velocity = self.velocity;
+        }
+    }
     pub fn new_random() -> Self {
         let mut rng = rand::thread_rng();
         let direction = match rng.gen_range(0..12) {
