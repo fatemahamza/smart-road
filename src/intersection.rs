@@ -20,6 +20,7 @@ impl IntersectionManager {
     pub fn is_in_intersection(&self, vehicle: &Vehicle) -> bool {
         vehicle.x > 300.0 && vehicle.x < 900.0 && vehicle.y > 200.0 && vehicle.y < 700.0
     }
+
     pub fn is_same_lane(&self, v1: &Vehicle, v2: &Vehicle) -> bool {
         if v1.direction != v2.direction {
             return false;
@@ -35,25 +36,17 @@ impl IntersectionManager {
             _ => false,
         }
     }
-    // pub fn is_approaching_intersection(&self, vehicle: &Vehicle) -> bool {
-    //     match vehicle.direction {
-    //         Direction::SouthToNorth => vehicle.y < 700.0 && vehicle.y > 600.0,
-    //         Direction::NorthToSouth => vehicle.y > 200.0 && vehicle.y < 300.0,
-    //         Direction::WestToEast => vehicle.x > 300.0 && vehicle.x < 400.0,
-    //         Direction::EastToWest => vehicle.x < 900.0 && vehicle.x > 800.0,
-    //         _ => false,
-    //     }
-    // }
-  pub fn is_approaching_intersection(&self, vehicle: &Vehicle) -> bool {
+
+    pub fn is_approaching_intersection(&self, vehicle: &Vehicle) -> bool {
         match vehicle.direction {
-            Direction::SouthToNorth => vehicle.y < 700.0 && vehicle.y > 600.0,
-            Direction::NorthToSouth => vehicle.y > 200.0 && vehicle.y < 300.0,
-            Direction::WestToEast => vehicle.x > 300.0 && vehicle.x < 400.0,
-            Direction::EastToWest => vehicle.x < 900.0 && vehicle.x > 800.0,
-            Direction::SouthToEast | Direction::SouthToWest => vehicle.y > 600.0 && vehicle.y < 720.0,
-            Direction::NorthToEast | Direction::NorthToWest => vehicle.y < 300.0 && vehicle.y > 180.0,
-            Direction::WestToNorth | Direction::WestToSouth => vehicle.x < 400.0 && vehicle.x > 280.0,
-            Direction::EastToNorth | Direction::EastToSouth => vehicle.x > 800.0 && vehicle.x < 920.0,
+            Direction::SouthToNorth => vehicle.y < 750.0 && vehicle.y > 650.0,
+            Direction::NorthToSouth => vehicle.y > 150.0 && vehicle.y < 250.0,
+            Direction::WestToEast => vehicle.x > 250.0 && vehicle.x < 350.0,
+            Direction::EastToWest => vehicle.x < 950.0 && vehicle.x > 850.0,
+            Direction::SouthToEast | Direction::SouthToWest => vehicle.y > 650.0 && vehicle.y < 750.0,
+            Direction::NorthToEast | Direction::NorthToWest => vehicle.y < 250.0 && vehicle.y > 150.0,
+            Direction::WestToNorth | Direction::WestToSouth => vehicle.x < 350.0 && vehicle.x > 250.0,
+            Direction::EastToNorth | Direction::EastToSouth => vehicle.x > 850.0 && vehicle.x < 950.0,
         }
     }
 
@@ -80,11 +73,27 @@ impl IntersectionManager {
             | (Direction::EastToSouth, Direction::NorthToSouth)
             | (Direction::EastToSouth, Direction::WestToEast) => true,
 
+            // Right turns that conflict with straight traffic
+            (Direction::SouthToEast, Direction::EastToWest)
+            | (Direction::NorthToWest, Direction::WestToEast)
+            | (Direction::WestToSouth, Direction::SouthToNorth)
+            | (Direction::EastToNorth, Direction::NorthToSouth) => true,
+
             // Turning vehicles conflicting with each other
             (Direction::SouthToEast, Direction::WestToNorth)
             | (Direction::SouthToWest, Direction::EastToNorth)
             | (Direction::NorthToEast, Direction::WestToSouth)
-            | (Direction::NorthToWest, Direction::EastToSouth) => true,
+            | (Direction::NorthToWest, Direction::EastToSouth)
+            | (Direction::WestToNorth, Direction::SouthToEast)
+            | (Direction::WestToSouth, Direction::NorthToEast)
+            | (Direction::EastToNorth, Direction::SouthToWest)
+            | (Direction::EastToSouth, Direction::NorthToWest) => true,
+
+            // Opposite left turns
+            (Direction::SouthToWest, Direction::NorthToEast)
+            | (Direction::NorthToEast, Direction::SouthToWest)
+            | (Direction::WestToNorth, Direction::EastToSouth)
+            | (Direction::EastToSouth, Direction::WestToNorth) => true,
 
             // All other combinations don't conflict
             _ => false,
@@ -280,10 +289,10 @@ impl IntersectionManager {
             return false;
         }
 
-        // Check if we'll arrive around the same time (within 1 second)
+        // Increased time window for more conservative yielding
         let time_diff = (my_time - other_time).abs();
-        if time_diff > 60.0 {
-            // 60 frames = 1 second
+        if time_diff > 120.0 {
+            // 120 frames = 2 seconds (increased from 1 second)
             return false;
         }
 
@@ -296,8 +305,8 @@ impl IntersectionManager {
         } else if other_priority < my_priority {
             return false; // I have higher priority
         } else {
-            // Same priority - first come, first served
-            return my_time > other_time;
+            // Same priority - first come, first served with safety margin
+            return my_time > other_time + 10.0; // Add 10 frame safety margin
         }
     }
 
@@ -310,8 +319,9 @@ impl IntersectionManager {
         for i in 0..vehicles.len() {
             let vehicle = &vehicles[i];
             let mut must_stop = false;
-            let mut is_in_inter = self.is_in_intersection(vehicle);
+            let is_in_inter = self.is_in_intersection(vehicle);
 
+            // Check for same-lane following
             for j in 0..vehicles.len() {
                 if i == j {
                     continue;
@@ -327,29 +337,60 @@ impl IntersectionManager {
                 }
             }
 
-            if self.is_approaching_intersection(vehicle) {
+            // Enhanced intersection management
+            if self.is_approaching_intersection(vehicle) || is_in_inter {
                 for j in 0..vehicles.len() {
                     if i == j {
                         continue;
                     }
 
                     let other = &vehicles[j];
-
                     let other_in_inter = self.is_in_intersection(other);
-                    let paths_intersect = self.paths_intersect(vehicle, other);
+                    let other_approaching = self.is_approaching_intersection(other);
 
-                    if !paths_intersect {
+                    if !self.paths_intersect(vehicle, other) {
                         continue;
                     }
 
-                    if other_in_inter || self.is_approaching_intersection(other) {
+                    // More conservative collision avoidance
+                    if other_in_inter || other_approaching {
                         let my_time = self.time_to_intersection(vehicle);
                         let other_time = self.time_to_intersection(other);
+                        let my_priority = self.get_priority(vehicle);
+                        let other_priority = self.get_priority(other);
 
-                        if other_time < my_time {
+                        // If other vehicle is already in intersection, always yield
+                        if other_in_inter && !is_in_inter {
                             must_stop = true;
                             self.close_calls += 1;
                             break;
+                        }
+
+                        // Enhanced priority-based yielding
+                        if other_priority > my_priority {
+                            // Always yield to higher priority traffic
+                            if (other_time - my_time).abs() < 150.0 {
+                                // 2.5 second window
+                                must_stop = true;
+                                self.close_calls += 1;
+                                break;
+                            }
+                        } else if other_priority == my_priority {
+                            // Same priority - more conservative timing
+                            if other_time < my_time && (my_time - other_time) < 90.0 {
+                                // 1.5 second window
+                                must_stop = true;
+                                self.close_calls += 1;
+                                break;
+                            }
+                        } else {
+                            // Lower priority traffic - still be somewhat cautious
+                            if other_time < my_time && (my_time - other_time) < 30.0 {
+                                // 0.5 second window
+                                must_stop = true;
+                                self.close_calls += 1;
+                                break;
+                            }
                         }
                     }
                 }
@@ -358,6 +399,7 @@ impl IntersectionManager {
             decisions.push((must_stop, is_in_inter));
         }
 
+        // Apply decisions
         for (i, vehicle) in vehicles.iter_mut().enumerate() {
             let (must_stop, is_in_inter) = decisions[i];
 
@@ -373,6 +415,7 @@ impl IntersectionManager {
             }
         }
     }
+
     // Get statistics
     pub fn get_close_calls(&self) -> usize {
         self.close_calls
